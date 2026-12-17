@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>СК: как найти книгу по теме</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      /* Градиент привязан к высоте всей страницы, а не к экрану */
+      min-height: 100%;
+    }
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.7;
+      color: #2C4A38;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      /* Плавный перелив: сверху светло, к низу заметно темнее */
+      background: linear-gradient(180deg, #F8FDF9 0%, #DFF2E4 45%, #C4E6CF 100%);
+      background-repeat: no-repeat;
+      background-size: 100% 100%;
+    }
+
+    /* ===== ШАПКА НА ВСЮ ШИРИНУ ===== */
+    .topbar {
+      width: 100%;
+      background: #C8E6D0;
+      padding: 34px 20px;
+      text-align: center;
+      border-bottom: 2px solid #A8D5B5;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 42px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: #2C4A38;
+      letter-spacing: 0.5px;
+    }
+
+    /* ===== ОСНОВНОЙ КОНТЕЙНЕР ===== */
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 30px 20px 50px 20px;
+    }
+
+    /* ===== ПЛАШКИ ===== */
+    .panel {
+      border-radius: 22px;
+      margin-bottom: 28px;
+      border: 2px solid #B7DCC2;
+      box-shadow: 0 2px 10px rgba(44, 74, 56, 0.06);
+    }
+    .panel:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Определение */
+    .panel--intro {
+      padding: 26px 36px;
+      text-align: center;
+      background: #E3F4E8;
+    }
+    .panel--intro p {
+      margin: 0;
+      font-size: 19px;
+      color: #2C4A38;
+    }
+
+    /* Разделы контента */
+    .panel--content {
+      padding: 34px 46px 38px 46px;
+      background: #FFFFFF;
+    }
+
+    h2 {
+      font-size: 26px;
+      line-height: 1.3;
+      color: #2C4A38;
+      margin-top: 0;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #D4EBD9;
+      padding-bottom: 8px;
+    }
+    p {
+      font-size: 18px;
+      margin: 14px 0;
+      color: #2C4A38;
+    }
+    ol {
+      padding-left: 24px;
+      margin-bottom: 0;
+    }
+    ol li {
+      font-size: 18px;
+      margin-bottom: 20px;
+      color: #2C4A38;
+    }
+    ol li:last-child {
+      margin-bottom: 0;
+    }
+    ol li strong {
+      color: #2C4A38;
+      display: block;
+      margin-bottom: 5px;
+      font-size: 19px;
+    }
+    ol li span {
+      display: block;
+      font-size: 17px;
+      color: #3F5D4A;
+    }
+    .important {
+      background: #FDF6DC;
+      border-left: 4px solid #D4B84A;
+      padding: 16px 20px;
+      margin: 20px 0;
+      font-size: 17px;
+      border-radius: 6px;
+      color: #2C4A38;
+    }
+    .important strong {
+      color: #8A6D1A;
+    }
+    figure {
+      margin: 20px 0;
+      text-align: center;
+    }
+    figure img {
+      width: 55%;
+      max-width: 340px;
+      height: auto;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(44, 74, 56, 0.15);
+      cursor: zoom-in;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      border: 2px solid #B7DCC2;
+    }
+    figure img:hover {
+      transform: scale(1.03);
+      box-shadow: 0 4px 14px rgba(44, 74, 56, 0.25);
+    }
+    figcaption {
+      font-size: 15px;
+      color: #3F5D4A;
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* ===== Памятка ===== */
+    .panel--summary {
+      padding: 30px 34px;
+      background: #E3F4E8;
+      border-left: 5px solid #6BAF7E;
+      text-align: center;
+    }
+    .panel--summary p {
+      font-size: 20px;
+      margin: 0 0 20px 0;
+      color: #2C4A38;
+    }
+    .chain {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #2C4A38;
+    }
+    .chain .step {
+      background: #FFFFFF;
+      padding: 9px 18px;
+      border-radius: 20px;
+      box-shadow: 0 1px 4px rgba(44, 74, 56, 0.12);
+      white-space: nowrap;
+      color: #2C4A38;
+    }
+    .chain .arrow {
+      font-size: 19px;
+      color: #6BAF7E;
+      font-weight: normal;
+    }
+
+    /* ===== Лайтбокс ===== */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 74, 56, 0.92);
+      z-index: 1000;
+      overflow: hidden;
+      user-select: none;
+    }
+    .lightbox.open {
+      display: block;
+    }
+    .lightbox-img {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      max-width: none;
+      cursor: grab;
+      transition: none;
+      touch-action: none;
+      border-radius: 4px;
+    }
+    .lightbox-img:active {
+      cursor: grabbing;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(244, 251, 246, 0.2);
+      color: #F4FBF6;
+      font-size: 26px;
+      line-height: 44px;
+      text-align: center;
+      cursor: pointer;
+      z-index: 1001;
+    }
+    .lightbox-close:hover {
+      background: rgba(244, 251, 246, 0.4);
+    }
+    .lightbox-controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 1001;
+    }
+    .lightbox-controls button {
+      border: none;
+      background: rgba(244, 251, 246, 0.2);
+      color: #F4FBF6;
+      font-size: 18px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      min-width: 48px;
+    }
+    .lightbox-controls button:hover {
+      background: rgba(244, 251, 246, 0.4);
+    }
+
+    /* ===== Адаптив ===== */
+    @media (max-width: 600px) {
+      .topbar { padding: 24px 14px; }
+      .topbar h1 { font-size: 28px; }
+      .page { padding: 20px 12px 40px 12px; }
+      .panel--intro { padding: 20px 18px; }
+      .panel--content { padding: 24px 20px 30px 20px; }
+      .panel--summary { padding: 24px 18px; }
+      h2 { font-size: 22px; }
+      p, ol li { font-size: 17px; }
+      ol li strong { font-size: 18px; }
+      ol li span { font-size: 16px; }
+      figure img { width: 80%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== ШАПКА НА ВСЮ ШИРИНУ ===== -->
+  <header class="topbar">
+    <h1>СК: как найти книгу по теме</h1>
+  </header>
+
+  <!-- ===== ЦЕНТРАЛЬНЫЙ КОНТЕНТ ===== -->
+  <div class="page">
+
+    <!-- Определение -->
+    <section class="panel panel--intro">
+      <p>Систематический каталог (СК) в библиотеке — это такой каталог, где карточки с описанием книг сгруппированы не по авторам или названиям, а по содержанию: их объединяют в разделы по отраслям знаний.</p>
+    </section>
+
+    <!-- РАЗДЕЛ 1: Для чего он нужен -->
+    <section class="panel panel--content">
+      <h2>Для чего он нужен</h2>
+      <ol>
+        <li>
+          <strong>Подбор литературы по конкретной теме или вопросу.</strong>
+          <span>Позволяет быстро собрать все книги по интересующей теме, даже если авторы и названия заранее неизвестны.</span>
+        </li>
+        <li>
+          <strong>Помощь при неопределённом спросе.</strong>
+          <span>Когда читатель ещё не знает точно, что ему нужно, каталог помогает сориентироваться и уточнить запрос.</span>
+        </li>
+        <li>
+          <strong>Установление автора и точного названия книги.</strong>
+          <span>Если известна только тема или примерное содержание, по каталогу можно выйти на конкретное издание.</span>
+        </li>
+        <li>
+          <strong>Раскрытие связей между науками.</strong>
+          <span>Смежные разделы стоят рядом, что показывает, как связаны разные области знаний.</span>
+        </li>
+        <li>
+          <strong>Ориентир в фонде.</strong>
+          <span>Систематический каталог тесно связан с физической расстановкой книг на полках: разделы каталога соответствуют разделам фонда.</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- РАЗДЕЛ 2: Пошаговая инструкция -->
+    <section class="panel panel--content">
+      <h2>Как найти книгу в систематическом каталоге: пошаговая инструкция</h2>
+      <ol>
+        <li>
+          <strong>Сначала подумайте, что вам нужно.</strong>
+          <span>Сформулируйте тему своими словами: «книги про космос», «про здоровье», «про Древнюю Русь». Подумайте, к какой области это относится — история, техника, природа, искусство. Если тема большая, разбейте её на части. Так найти нужный раздел будет проще.</span>
+        </li>
+        <li>
+          <strong>Найдите свою тему в АПУ.</strong>
+          <span>АПУ — это алфавитно-предметный указатель. Выглядит как отдельный ящичек или небольшая картотека рядом с каталогом. Внутри — список тем по алфавиту, как в словаре. Рядом с темой стоит цифра (иногда с буквами) — это индекс, то есть «адрес» раздела. Запомните или запишите его.</span>
+          <div class="important"><strong>! Важно!</strong> Бывает такое, что на ящиках каталога уже написаны разделы, которые находятся внутри.</div>
+          <figure>
+            <img src="систематический каталог.jpeg" alt="Систематический каталог: ящики с разделами">
+            <figcaption>Пример: на ящиках каталога написаны разделы, которые находятся внутри</figcaption>
+          </figure>
+        </li>
+        <li>
+          <strong>Найдите нужный ящик.</strong>
+          <span>На каждом ящике каталога написано, какие индексы внутри (например, «20.1 — 20.5»). Найдите тот, в который входит ваш индекс, и выдвиньте его.</span>
+        </li>
+        <li>
+          <strong>Найдите разделитель с нужным индексом.</strong>
+          <span>Внутри ящика карточки разделены высокими картонками — разделителями. На них написаны индексы и названия отделов. Найдите разделитель со своим индексом — за ним и стоят карточки по вашей теме. Если индекс длинный, сначала найдите основной раздел, потом внутри него — более узкий подраздел.</span>
+          <figure>
+            <img src="изображение2.png" alt="Разделители с индексами внутри ящика каталога">
+            <figcaption>Разделители с индексами и названиями отделов</figcaption>
+          </figure>
+        </li>
+        <li>
+          <strong>Посмотрите карточки.</strong>
+          <span>За нужным разделителем карточки сгруппированы по более узким темам. Внутри обычно стоят по алфавиту — по фамилии автора или по названию книги. Иногда новые издания ставят в начало. Читайте карточку внимательно: автор, название, год издания, а в углу — шифр (набор букв и цифр). Шифр нужен, чтобы найти книгу на полке.</span>
+          <figure>
+            <img src="изображение1.png" alt="Карточка из систематического каталога: автор, название, шифр">
+            <figcaption>Обратите внимание на шифр в углу карточки — по нему книгу находят на полке</figcaption>
+          </figure>
+        </li>
+        <li>
+          <strong>Обратитесь к библиотекарю.</strong>
+          <span>Покажите свой список книг библиотекарю. Он поможет найти книги или статьи, которые вы выбрали по вашей теме.</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- РАЗДЕЛ 3: Памятка -->
+    <section class="panel panel--summary">
+      <p>Теперь вы знаете, что такое систематический каталог и как им пользоваться.</p>
+      <div class="chain">
+        <span class="step">Тема</span>
+        <span class="arrow">→</span>
+        <span class="step">АПУ</span>
+        <span class="arrow">→</span>
+        <span class="step">индекс</span>
+        <span class="arrow">→</span>
+        <span class="step">ящик</span>
+        <span class="arrow">→</span>
+        <span class="step">карточка</span>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ===== Лайтбокс ===== -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lbClose" title="Закрыть (Esc)">×</button>
+    <img class="lightbox-img" id="lbImg" src="" alt="">
+    <div class="lightbox-controls">
+      <button id="lbZoomOut" title="Уменьшить">−</button>
+      <button id="lbZoomIn" title="Увеличить">+</button>
+      <button id="lbReset" title="Сбросить">⟲</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lbImg');
+      const lbClose = document.getElementById('lbClose');
+      const lbZoomIn = document.getElementById('lbZoomIn');
+      const lbZoomOut = document.getElementById('lbZoomOut');
+      const lbReset = document.getElementById('lbReset');
+
+      let scale = 1;
+      let posX = 0;
+      let posY = 0;
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let startPosX = 0;
+      let startPosY = 0;
+
+      const MIN_SCALE = 0.2;
+      const MAX_SCALE = 8;
+
+      function applyTransform() {
+        lbImg.style.transform =
+          'translate(-50%, -50%) translate(' + posX + 'px, ' + posY + 'px) scale(' + scale + ')';
+      }
+
+      function resetView() {
+        scale = 1;
+        posX = 0;
+        posY = 0;
+        applyTransform();
+      }
+
+      function openLightbox(src, alt) {
+        lbImg.src = src;
+        lbImg.alt = alt || '';
+        resetView();
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+        lbImg.src = '';
+      }
+
+      document.querySelectorAll('figure img').forEach(function (img) {
+        img.addEventListener('click', function () {
+          openLightbox(img.src, img.alt);
+        });
+      });
+
+      lbClose.addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (!lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === '+' || e.key === '=') zoomBy(1.2);
+        if (e.key === '-') zoomBy(1 / 1.2);
+        if (e.key === '0') resetView();
+      });
+
+      function zoomBy(factor) {
+        const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+        const ratio = newScale / scale;
+        posX = posX * ratio;
+        posY = posY * ratio;
+        scale = newScale;
+        applyTransform();
+      }
+
+      lbZoomIn.addEventListener('click', function () { zoomBy(1.25); });
+      lbZoomOut.addEventListener('click', function () { zoomBy(1 / 1.25); });
+      lbReset.addEventListener('click', resetView);
+
+      lightbox.addEventListener('wheel', function (e) {
+        if (!lightbox.classList.contains('open')) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+        if (newScale === scale) return;
+
+        const cx = e.clientX - window.innerWidth / 2;
+        const cy = e.clientY - window.innerHeight / 2;
+
+        const ratio = newScale / scale;
+        posX = cx - (cx - posX) * ratio;
+        posY = cy - (cy - posY) * ratio;
+        scale = newScale;
+        applyTransform();
+      }, { passive: false });
+
+      lbImg.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startPosX = posX;
+        startPosY = posY;
+      });
+      document.addEventListener('mousemove', function (e) {
+        if (!isDragging) return;
+        posX = startPosX + (e.clientX - startX);
+        posY = startPosY + (e.clientY - startY);
+        applyTransform();
+      });
+      document.addEventListener('mouseup', function () {
+        isDragging = false;
+      });
+
+      lbImg.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) return;
+        isDragging = true;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        startPosX = posX;
+        startPosY = posY;
+      }, { passive: true });
+      document.addEventListener('touchmove', function (e) {
+        if (!isDragging || e.touches.length !== 1) return;
+        posX = startPosX + (e.touches[0].clientX - startX);
+        posY = startPosY + (e.touches[0].clientY - startY);
+        applyTransform();
+      }, { passive: true });
+      document.addEventListener('touchend', function () {
+        isDragging = false;
+      });
+    })();
+  </script>
+</body>
+</html>
